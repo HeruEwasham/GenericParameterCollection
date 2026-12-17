@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
@@ -9,7 +11,7 @@ using YngveHestem.GenericParameterCollection.ParameterValueConverters;
 
 namespace YngveHestem.GenericParameterCollection
 {
-    public static class ParameterConverterExtensions
+    public static class ParameterCollectionExtensions
     {
         public static Type GetTypeByName(string name)
         {
@@ -316,6 +318,7 @@ namespace YngveHestem.GenericParameterCollection
         internal static ParameterCollection GetParameterCollectionFromAttributes(this Type type, object value, IEnumerable<IParameterValueConverter> customConverters)
         {
             var parameterCollection = new ParameterCollection();
+            var aInfoAttrTempList = new Dictionary<string, ParameterCollection>();
             foreach (var property in type.GetRuntimeProperties())
             {
                 var ppa = property.GetCustomAttribute<ParameterPropertyAttribute>();
@@ -327,6 +330,10 @@ namespace YngveHestem.GenericParameterCollection
                         key = property.Name;
                     }
                     ParameterCollection aInfo = null;
+                    if (aInfoAttrTempList.ContainsKey(key))
+                    {
+                        aInfo = aInfoAttrTempList[key];
+                    }
                     GetAdditionalInfoFromAttributes(property.GetCustomAttributes<AdditionalInfoAttribute>(), ref aInfo, customConverters);
                     var pValue = property.GetValue(value);
                     if (ppa.ParameterType.HasValue)
@@ -340,6 +347,35 @@ namespace YngveHestem.GenericParameterCollection
                     else
                     {
                         parameterCollection.Add(key, pValue, property.PropertyType, aInfo, customConverters);
+                    }
+                }
+                var aippa = property.GetCustomAttribute<AdditionalInfoParameterPropertyAttribute>();
+                if (aippa != null)
+                {
+                    var key = aippa.Key;
+                    if (key == null)
+                    {
+                        key = property.Name;
+                    }
+                    ParameterCollection aInfo = null;
+                    GetAdditionalInfoFromAttributes(property.GetCustomAttributes<AdditionalInfoAttribute>(), ref aInfo, customConverters);
+                    var pValue = property.GetValue(value);
+                    var aInfoAttr = new AdditionalInfoAttribute(key, pValue)
+                    {
+                        OverrideIfKeyExist = aippa.OverrideIfKeyExist,
+                        KeyIsPath = aippa.KeyIsPath,
+                        KeyPathDivider = aippa.KeyPathDivider
+                    };
+                    if (parameterCollection.HasKey(aippa.AdditionalInfoParameterKey))
+                    {
+                        var additionalInfoForParameter = parameterCollection.GetParameterByKey(aippa.AdditionalInfoParameterKey).GetAdditionalInfo();
+                        GetAdditionalInfoFromAttributes(new AdditionalInfoAttribute[] {aInfoAttr}, ref additionalInfoForParameter, customConverters);
+                    }
+                    else
+                    {
+                        ParameterCollection additionalInfoForParameter = null;
+                        GetAdditionalInfoFromAttributes(new AdditionalInfoAttribute[] {aInfoAttr}, ref additionalInfoForParameter, customConverters);
+                        aInfoAttrTempList.Add(aippa.AdditionalInfoParameterKey, additionalInfoForParameter);
                     }
                 }
             }
@@ -369,6 +405,35 @@ namespace YngveHestem.GenericParameterCollection
                         parameterCollection.Add(key, fValue, field.FieldType, aInfo, customConverters);
                     }
                 }
+                var aippa = field.GetCustomAttribute<AdditionalInfoParameterPropertyAttribute>();
+                if (aippa != null)
+                {
+                    var key = aippa.Key;
+                    if (key == null)
+                    {
+                        key = field.Name;
+                    }
+                    ParameterCollection aInfo = null;
+                    GetAdditionalInfoFromAttributes(field.GetCustomAttributes<AdditionalInfoAttribute>(), ref aInfo, customConverters);
+                    var pValue = field.GetValue(value);
+                    var aInfoAttr = new AdditionalInfoAttribute(key, pValue)
+                    {
+                        OverrideIfKeyExist = aippa.OverrideIfKeyExist,
+                        KeyIsPath = aippa.KeyIsPath,
+                        KeyPathDivider = aippa.KeyPathDivider
+                    };
+                    if (parameterCollection.HasKey(aippa.AdditionalInfoParameterKey))
+                    {
+                        var additionalInfoForParameter = parameterCollection.GetParameterByKey(aippa.AdditionalInfoParameterKey).GetAdditionalInfo();
+                        GetAdditionalInfoFromAttributes(new AdditionalInfoAttribute[] {aInfoAttr}, ref additionalInfoForParameter, customConverters);
+                    }
+                    else
+                    {
+                        ParameterCollection additionalInfoForParameter = null;
+                        GetAdditionalInfoFromAttributes(new AdditionalInfoAttribute[] {aInfoAttr}, ref additionalInfoForParameter, customConverters);
+                        aInfoAttrTempList.Add(aippa.AdditionalInfoParameterKey, additionalInfoForParameter);
+                    }
+                }
             }
             return parameterCollection;
         }
@@ -395,6 +460,31 @@ namespace YngveHestem.GenericParameterCollection
                             property.SetValue(obj, parameterCollection.GetByKey(key, property.PropertyType, customConverters));
                         }
                     }
+                    var aippa = property.GetCustomAttribute<AdditionalInfoParameterPropertyAttribute>();
+                    if (aippa != null)
+                    {
+                        var key = aippa.Key;
+                        if (key == null)
+                        {
+                            key = property.Name;
+                        }
+                        if (parameterCollection.HasKey(aippa.AdditionalInfoParameterKey))
+                        {
+                            var aInfo = parameterCollection.GetParameterByKey(aippa.AdditionalInfoParameterKey).GetAdditionalInfo();
+                            if (aInfo != null)
+                            {
+                                if (!aippa.KeyIsPath && aInfo.HasKeyAndCanConvertTo(key, property.PropertyType, customConverters))
+                                {
+                                    property.SetValue(obj, aInfo.GetByKey(key, property.PropertyType, customConverters));
+                                }
+                                else if (aippa.KeyIsPath)
+                                {
+                                    property.SetValue(obj, aInfo.GetByPath(key, property.PropertyType, customConverters, aippa.KeyPathDivider));
+                                }
+                            }
+                            
+                        }
+                    }
                 }
                 foreach (var field in typeToGet.GetRuntimeFields())
                 {
@@ -409,6 +499,30 @@ namespace YngveHestem.GenericParameterCollection
                         if (parameterCollection.HasKeyAndCanConvertTo(key, field.FieldType, customConverters))
                         {
                             field.SetValue(obj, parameterCollection.GetByKey(key, field.FieldType, customConverters));
+                        }
+                    }
+                    var aippa = field.GetCustomAttribute<AdditionalInfoParameterPropertyAttribute>();
+                    if (aippa != null)
+                    {
+                        var key = aippa.Key;
+                        if (key == null)
+                        {
+                            key = field.Name;
+                        }
+                        if (parameterCollection.HasKey(aippa.AdditionalInfoParameterKey))
+                        {
+                            var aInfo = parameterCollection.GetParameterByKey(aippa.AdditionalInfoParameterKey).GetAdditionalInfo();
+                            if (aInfo != null)
+                            {
+                                if (!aippa.KeyIsPath && aInfo.HasKeyAndCanConvertTo(key, field.FieldType, customConverters))
+                                {
+                                    field.SetValue(obj, aInfo.GetByKey(key, field.FieldType, customConverters));
+                                }
+                                else if (aippa.KeyIsPath)
+                                {
+                                    field.SetValue(obj, aInfo.GetByPath(key, field.FieldType, customConverters, aippa.KeyPathDivider));
+                                }
+                            }
                         }
                     }
                 }
@@ -609,6 +723,231 @@ namespace YngveHestem.GenericParameterCollection
                 default:
                     return ParameterType.String;
             }
+        }
+
+        internal static string RemoveFirstOccurence(this string str, string toRemove)
+        {
+            int index = str.IndexOf(toRemove, StringComparison.Ordinal);
+
+            if (index >= 0)
+            {
+                // Remove characters starting at the found index for the length of the substring
+                return str.Remove(index, toRemove.Length);
+            }
+
+            return str;
+        }
+
+        /// <summary>
+        /// Get a value based on a path containing keys.
+        /// </summary>
+        /// <param name="list">The list of ParameterCollection</param>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the value as the wanted type.</returns>
+        public static T GetByPath<T>(this IEnumerable<ParameterCollection> list, string path, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            return (T)GetByPath(list, path, typeof(T), parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+        }
+
+        /// <summary>
+        /// Get a value based on a path containing keys.
+        /// </summary>
+        /// <param name="list">The list of ParameterCollection</param>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="type">The wanted type.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the value as a generic object.</returns>
+        public static object GetByPath(this IEnumerable<ParameterCollection> list, string path, Type type, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            var pathDivided = path.Split(new string[] {pathDivider}, StringSplitOptions.RemoveEmptyEntries);
+            
+            if (pathDivided.Length == 0 || string.IsNullOrEmpty(pathDivided[0]))
+            {
+                throw new ArgumentException("The path can't be empty.");
+            }
+
+            var listMarkerPattern = "^" + Regex.Escape(listMarker).Replace(@"\{0}", @"(\d+)") + "$";
+
+            var isListMarker = Regex.Match(pathDivided[0], listMarkerPattern);
+
+            int.TryParse(isListMarker.Groups[1].Value, out int listMarkerNumber);
+
+            if (isListMarker.Success && pathDivided.Length > 1)
+            {
+                if (listMarkerNumber >= list.Count())
+                {
+                    throw new ArgumentOutOfRangeException("The item number given is bigger than the list itself.");
+                }
+
+                return list.ToArray()[listMarkerNumber].GetByPath(path.RemoveFirstOccurence(pathDivided[0]), type, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+            }
+
+            if (isListMarker.Success && pathDivided.Length == 1)
+            {
+                throw new ArgumentException("To just get an entry of the root ParameterCollection-list, please use normal list/array/linq functionality. Support of getting a whole entry of a ParameterCollection-list is supported as long as it is not the root list you try to get.");
+            }
+            
+            if (typeof(IEnumerable).IsAssignableFrom(type) && type != typeof(string))
+            {
+                Type innerType = null;
+                if (type.IsArray)
+                {
+                    innerType = type.GetElementType();
+                }
+                else if (type.IsGenericType)
+                {
+                    innerType = type.GetGenericArguments()[0]; 
+                }
+
+                if (innerType == null)
+                {
+                    throw new ArgumentException("Did not expect innerType to still be null. Should have gotten a value.", nameof(innerType));
+                }
+
+                var listOfResults = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(innerType));
+
+                foreach(var item in list)
+                {
+                    if (pathDivided.Length > 1)
+                    {
+                        try
+                        {
+                            var res = item.GetByPath(path, type, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                            if (res is IEnumerable enumerableResult && !(res is string))
+                            {
+                                foreach(var resItem in enumerableResult)
+                                {
+                                    listOfResults.Add(resItem);
+                                }
+                            }
+                            else if (res != null)
+                            {
+                                listOfResults.Add(res);
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+                    else
+                    {
+                        try
+                        {
+                            var res = item.GetByPath(path, innerType, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                            if (res != null)
+                            {
+                                listOfResults.Add(res);
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+
+                if (type.IsArray)
+                {
+                    Array destinationArray = Array.CreateInstance(innerType, listOfResults.Count);
+                    listOfResults.CopyTo(destinationArray, 0);
+                    return destinationArray;
+                }
+                
+                return listOfResults;
+            }
+
+            foreach(var item in list)
+            {
+                if (!item.HasKey(pathDivided[0]))
+                {
+                    continue;
+                }
+                try
+                {
+                    return item.GetByPath(path, type, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                }
+                catch
+                {
+                    continue;
+                }
+            }
+
+            throw new ArgumentException("Could not get a value for given path.");
+        }
+
+
+        /// <summary>
+        /// Get a type based on a path containing keys.
+        /// </summary>
+        /// <param name="list">The list of ParameterCollection</param>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the parameter type.</returns>
+        public static ParameterType GetParameterTypeByPath(this IEnumerable<ParameterCollection> list, string path, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            var pathDivided = path.Split(new string[] {pathDivider}, StringSplitOptions.RemoveEmptyEntries);
+            
+            if (pathDivided.Length == 0 || string.IsNullOrEmpty(pathDivided[0]))
+            {
+                throw new ArgumentException("The path can't be empty.");
+            }
+
+            var listMarkerPattern = "^" + Regex.Escape(listMarker).Replace(@"\{0}", @"(\d+)") + "$";
+
+            var isListMarker = Regex.Match(pathDivided[0], listMarkerPattern);
+
+            int.TryParse(isListMarker.Groups[1].Value, out int listMarkerNumber);
+
+            if (isListMarker.Success && pathDivided.Length > 1)
+            {
+                if (listMarkerNumber >= list.Count())
+                {
+                    throw new ArgumentOutOfRangeException("The item number given is bigger than the list itself.");
+                }
+
+                return list.ToArray()[listMarkerNumber].GetParameterTypeByPath(path.RemoveFirstOccurence(pathDivided[0]), parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+            }
+
+            if (isListMarker.Success && pathDivided.Length == 1)
+            {
+                throw new ArgumentException("To just get an entry of the root ParameterCollection-list, please use normal list/array/linq functionality. Support of getting a whole entry of a ParameterCollection-list is supported as long as it is not the root list you try to get.");
+            }
+            
+            var array = list.ToArray();
+            if (array.Length > 0)
+            {
+                return array[0].GetParameterTypeByPath(path.RemoveFirstOccurence(pathDivided[0]), parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+            }
+
+            return ParameterType.String;
+        }
+        
+        /// <summary>
+        /// Convert the ParameterCollection-list to a json-list with each ParameterCollection in the form of { "key": "value" }. This will omit everything in AdditionalInfo, etc.
+        /// </summary>
+        /// <param name="parameters">The list of ParameterCollection to convert.</param>
+        /// <param name="formatting">Any special formatting?</param>
+        /// <param name="enumValueHandling">How enums should be handdled. Should it be returned as string, int, or as an object with value and choices-parameters.</param>
+        /// <param name="enumSelectOneManyValueParameterName">The name to use for the value-parameter of SelectOne,SelectMany and evt. Enum (if EnumValueHandling is set to show this).</param>
+        /// <param name="enumSelectOneManyChoicesParameterName">The name to use for the choices-parameter of SelectOne,SelectMany and evt. Enum (if EnumValueHandling is set to show this).</param>
+        /// <returns></returns>
+        public static string ToSimpleJson(this IEnumerable<ParameterCollection> parameters, Formatting formatting = Formatting.None, EnumValueHandling enumValueHandling = EnumValueHandling.CurrentValueAsString, string enumSelectOneManyValueParameterName = "value", string enumSelectOneManyChoicesParameterName = "choices")
+        {
+            var jsonList = new JArray();
+            foreach(var parameterCollection in parameters)
+            {
+                jsonList.Add(JObject.Parse(parameterCollection.ToSimpleJson(formatting, enumValueHandling, enumSelectOneManyValueParameterName, enumSelectOneManyChoicesParameterName)));
+            }
+            return jsonList.ToString();
         }
     }
 }

@@ -287,7 +287,17 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as the given type.</returns>
         public T GetByKey<T>(string key)
         {
-            return (T)_parameters.Find(p => p != null && p.Key == key).GetValue<T>();
+            var p = _parameters.Find(q => q != null && q.Key == key);
+            if (p == null || !p.HasValue())
+            {
+                var t = typeof(T);
+                if (t.IsValueType && Nullable.GetUnderlyingType(t) == null)
+                {
+                    throw new KeyNotFoundException($"Parameter with key '{key}' not found or has null value but requested type {t.Name} is non-nullable.");
+                }
+                return default(T);
+            }
+            return p.GetValue<T>();
         }
 
         /// <summary>
@@ -299,7 +309,17 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as the given type.</returns>
         public T GetByKey<T>(string key, IEnumerable<IParameterValueConverter> parameterValueConverters)
         {
-            return (T)_parameters.Find(p => p != null && p.Key == key).GetValue<T>(parameterValueConverters);
+            var p = _parameters.Find(q => q != null && q.Key == key);
+            if (p == null || !p.HasValue())
+            {
+                var t = typeof(T);
+                if (t.IsValueType && Nullable.GetUnderlyingType(t) == null)
+                {
+                    throw new KeyNotFoundException($"Parameter with key '{key}' not found or has null value but requested type {t.Name} is non-nullable.");
+                }
+                return default(T);
+            }
+            return (T)p.GetValue<T>(parameterValueConverters);
         }
 
         /// <summary>
@@ -310,7 +330,17 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as a generic object.</returns>
         public object GetByKeyAndType(string key, ParameterType type)
         {
-            return _parameters.Find(p => p != null && p.Key == key && p.Type == type).GetValue(type.GetDefaultValueType());
+            var p = _parameters.Find(q => q != null && q.Key == key && q.Type == type);
+            if (p == null || !p.HasValue())
+            {
+                var t = type.GetDefaultValueType();
+                if (t.IsValueType && Nullable.GetUnderlyingType(t) == null)
+                {
+                    throw new KeyNotFoundException($"Parameter with key '{key}' not found or has null value but requested type {t.Name} is non-nullable.");
+                }
+                return null;
+            }
+            return p.GetValue(type.GetDefaultValueType());
         }
 
         /// <summary>
@@ -322,7 +352,17 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as a generic object.</returns>
         public object GetByKeyAndType(string key, ParameterType type, IEnumerable<IParameterValueConverter> parameterValueConverters)
         {
-            return _parameters.Find(p => p != null && p.Key == key && p.Type == type).GetValue(type.GetDefaultValueType(), parameterValueConverters);
+            var p = _parameters.Find(q => q != null && q.Key == key && q.Type == type);
+            if (p == null || !p.HasValue())
+            {
+                var t = type.GetDefaultValueType();
+                if (t.IsValueType && Nullable.GetUnderlyingType(t) == null)
+                {
+                    throw new KeyNotFoundException($"Parameter with key '{key}' not found or has null value but requested type {t.Name} is non-nullable.");
+                }
+                return null;
+            }
+            return p.GetValue(type.GetDefaultValueType(), parameterValueConverters);
         }
 
         /// <summary>
@@ -334,7 +374,17 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as the given type.</returns>
         public T GetByKeyAndType<T>(string key, ParameterType type)
         {
-            return _parameters.Find(p => p != null && p.Key == key && p.Type == type).GetValue<T>();
+            var p = _parameters.Find(q => q != null && q.Key == key && q.Type == type);
+            if (p == null || !p.HasValue())
+            {
+                var t = typeof(T);
+                if (t.IsValueType && Nullable.GetUnderlyingType(t) == null)
+                {
+                    throw new KeyNotFoundException($"Parameter with key '{key}' not found or has null value but requested type {t.Name} is non-nullable.");
+                }
+                return default(T);
+            }
+            return p.GetValue<T>();
         }
 
         /// <summary>
@@ -347,7 +397,17 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as the given type.</returns>
         public T GetByKeyAndType<T>(string key, ParameterType type, IEnumerable<IParameterValueConverter> parameterValueConverters)
         {
-            return _parameters.Find(p => p != null && p.Key == key && p.Type == type).GetValue<T>(parameterValueConverters);
+            var p = _parameters.Find(q => q != null && q.Key == key && q.Type == type);
+            if (p == null || !p.HasValue())
+            {
+                var t = typeof(T);
+                if (t.IsValueType && Nullable.GetUnderlyingType(t) == null)
+                {
+                    throw new KeyNotFoundException($"Parameter with key '{key}' not found or has null value but requested type {t.Name} is non-nullable.");
+                }
+                return default(T);
+            }
+            return p.GetValue<T>(parameterValueConverters);
         }
 
         /// <summary>
@@ -358,7 +418,10 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as a generic object.</returns>
         public object GetByKey(string key, Type type)
         {
-            return _parameters.Find(p => p != null && p.Key == key).GetValue(type);
+            var p = _parameters.Find(q => q != null && q.Key == key);
+            if (p == null) return null;
+            if (!p.HasValue()) return null;
+            return p.GetValue(type);
         }
 
         /// <summary>
@@ -370,7 +433,10 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>Returns the value as a generic object.</returns>
         public object GetByKey(string key, Type type, IEnumerable<IParameterValueConverter> parameterValueConverters)
         {
-            return _parameters.Find(p => p != null && p.Key == key).GetValue(type, parameterValueConverters);
+            var p = _parameters.Find(q => q != null && q.Key == key);
+            if (p == null) return null;
+            if (!p.HasValue()) return null;
+            return p.GetValue(type, parameterValueConverters);
         }
 
         /// <summary>
@@ -473,7 +539,7 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns></returns>
         public string ToJson(Formatting formatting = Formatting.None)
         {
-            return JsonConvert.SerializeObject(this, formatting, ParameterConverterExtensions.GetJsonSerializerSettings());
+            return JsonConvert.SerializeObject(this, formatting, ParameterCollectionExtensions.GetJsonSerializerSettings());
         }
 
         /// <summary>
@@ -500,11 +566,11 @@ namespace YngveHestem.GenericParameterCollection
                 var acAttribute = type.GetCustomAttribute<AttributeConvertibleAttribute>();
                 if (acAttribute != null)
                 {
-                    return type.GetObjectFromAttributes(JToken.FromObject(this, ParameterConverterExtensions.JsonSerializer), acAttribute, customConverters);
+                    return type.GetObjectFromAttributes(JToken.FromObject(this, ParameterCollectionExtensions.JsonSerializer), acAttribute, customConverters);
                 }
                 ParameterCollection additionalInfo = new ParameterCollection();
 
-                return GetSuitableConverterToValue(type, additionalInfo, customConverters).ConvertFromParameter(ParameterType.ParameterCollection, type, JToken.FromObject(this), additionalInfo, customConverters.ConcatWithNullCheck(_customParameterValueConverters), ParameterConverterExtensions.JsonSerializer);
+                return GetSuitableConverterToValue(type, additionalInfo, customConverters).ConvertFromParameter(ParameterType.ParameterCollection, type, JToken.FromObject(this), additionalInfo, customConverters.ConcatWithNullCheck(_customParameterValueConverters), ParameterCollectionExtensions.JsonSerializer);
             }
             catch (Exception e)
             {
@@ -539,14 +605,14 @@ namespace YngveHestem.GenericParameterCollection
         private IParameterValueConverter GetSuitableConverterToValue(Type typeToGet, ParameterCollection additionalInfo, IEnumerable<IParameterValueConverter> customConverters)
         {
             var allCustomConverters = customConverters.ConcatWithNullCheck(_customParameterValueConverters);
-            var converter = allCustomConverters.FirstOrDefault(c => c.CanConvertFromParameter(ParameterType.ParameterCollection, typeToGet, JToken.FromObject(this), additionalInfo, allCustomConverters, ParameterConverterExtensions.JsonSerializer));
+            var converter = allCustomConverters.FirstOrDefault(c => c.CanConvertFromParameter(ParameterType.ParameterCollection, typeToGet, JToken.FromObject(this), additionalInfo, allCustomConverters, ParameterCollectionExtensions.JsonSerializer));
 
             if (converter != null)
             {
                 return converter;
             }
 
-            converter = Parameter.DefaultParameterValueConverters.FirstOrDefault(c => c.CanConvertFromParameter(ParameterType.ParameterCollection, typeToGet, JToken.FromObject(this), additionalInfo, allCustomConverters, ParameterConverterExtensions.JsonSerializer));
+            converter = Parameter.DefaultParameterValueConverters.FirstOrDefault(c => c.CanConvertFromParameter(ParameterType.ParameterCollection, typeToGet, JToken.FromObject(this), additionalInfo, allCustomConverters, ParameterCollectionExtensions.JsonSerializer));
 
             if (converter != null)
             {
@@ -583,7 +649,7 @@ namespace YngveHestem.GenericParameterCollection
         /// <returns>A new ParameterCollection-instance based on the json-settings.</returns>
         public static ParameterCollection FromJson(string json)
         {
-            return JsonConvert.DeserializeObject<ParameterCollection>(json, ParameterConverterExtensions.GetJsonSerializerSettings());
+            return JsonConvert.DeserializeObject<ParameterCollection>(json, ParameterCollectionExtensions.GetJsonSerializerSettings());
         }
 
         /// <summary>
@@ -626,13 +692,13 @@ namespace YngveHestem.GenericParameterCollection
 
             ParameterCollection additionalInfo = new ParameterCollection();
             var converter = GetSuitableConverterFromValue(value, ParameterType.ParameterCollection, additionalInfo, customConverters);
-            return converter.ConvertFromValue(ParameterType.ParameterCollection, valueType, value, additionalInfo, customConverters, ParameterConverterExtensions.JsonSerializer).ToObject<ParameterCollection>(ParameterConverterExtensions.JsonSerializer);
+            return converter.ConvertFromValue(ParameterType.ParameterCollection, valueType, value, additionalInfo, customConverters, ParameterCollectionExtensions.JsonSerializer).ToObject<ParameterCollection>(ParameterCollectionExtensions.JsonSerializer);
         }
 
         /// <summary>
         /// Creates a ParameterCollection from any inputted json. This will try it's best to determine the type, but that depends on how good the values in the json are.
         /// </summary>
-        /// <param name="json">The JSON you want to convert to a ParameterCollection.</param>
+        /// <param name="json">The JSON you want to convert to a ParameterCollection. If json-list inptted as root, default key will most likely be used as the only key in it's own root-ParameterCollection. If json starts as a list instead of an object, or you will rather that json is returned as a list of ParameterCollections anyway, FromAnyJsonList(..) may be better based on use-case.</param>
         /// <param name="defaultKey">If a key can not be decided from the json, this will be used as the key. This will most likely be used if the json starts as an array.</param>
         /// <param name="skipNullValues">If true, all parameters that contain null will be skipped, if not, it will be set as ParameterType.String.</param>
         /// <param name="convertBase64ToBytesType">Should all that might be converted to base64 be converted to ParameterType.Bytes?</param>
@@ -640,6 +706,19 @@ namespace YngveHestem.GenericParameterCollection
         public static ParameterCollection FromAnyJson(string json, string defaultKey = "default", bool skipNullValues = false, bool convertBase64ToBytesType = false)
         {
             var token = JToken.Parse(json);
+            return FromAnyJson(token, defaultKey, skipNullValues, convertBase64ToBytesType);
+        }
+
+        /// <summary>
+        /// Creates a ParameterCollection from any inputted json. This will try it's best to determine the type, but that depends on how good the values in the json are.
+        /// </summary>
+        /// <param name="token">The JToken you want to convert to a ParameterCollection. If JToken inptted is an array, default key will most likely be used as the only key in it's own root-ParameterCollection. If json starts as a list instead of an object, or you will rather that json is returned as a list of ParameterCollections anyway, FromAnyJsonList(..) may be better based on use-case.</param>
+        /// <param name="defaultKey">If a key can not be decided from the json, this will be used as the key. This will most likely be used if the json starts as an array.</param>
+        /// <param name="skipNullValues">If true, all parameters that contain null will be skipped, if not, it will be set as ParameterType.String.</param>
+        /// <param name="convertBase64ToBytesType">Should all that might be converted to base64 be converted to ParameterType.Bytes?</param>
+        /// <returns></returns>
+        public static ParameterCollection FromAnyJson(JToken token, string defaultKey = "default", bool skipNullValues = false, bool convertBase64ToBytesType = false)
+        {
             var collection = new ParameterCollection();
 
             if (token.Type == JTokenType.Object)
@@ -667,11 +746,55 @@ namespace YngveHestem.GenericParameterCollection
         }
 
         /// <summary>
-        /// Convert the ParameterCollection to json in the form of { "key": "value" }. This will omit everything in additionalInfo, etc.
+        /// Creates a ParameterCollection from any inputted json. This will try it's best to determine the type, but that depends on how good the values in the json are.
+        /// </summary>
+        /// <param name="json">The JSON you want to convert to a ParameterCollection. If json inptted has an object as root (and not a list), one ParameterCollection will be created in list, so it is safe to usse it with any json. Bt if you rather want it as a single ParameterCollection, FromAnyJson(..) might be better bassed on use case.</param>
+        /// <param name="defaultKey">If a key can not be decided from the json, this will be used as the key. This will most likely be used if the json starts as an array.</param>
+        /// <param name="skipNullValues">If true, all parameters that contain null will be skipped, if not, it will be set as ParameterType.String.</param>
+        /// <param name="convertBase64ToBytesType">Should all that might be converted to base64 be converted to ParameterType.Bytes?</param>
+        /// <returns></returns>
+        public static List<ParameterCollection> FromAnyJsonList(string json, string defaultKey = "default", bool skipNullValues = false, bool convertBase64ToBytesType = false)
+        {
+            var token = JToken.Parse(json);
+            return FromAnyJsonList(token, defaultKey, skipNullValues, convertBase64ToBytesType);
+        }
+
+        /// <summary>
+        /// Creates a ParameterCollection from any inputted json. This will try it's best to determine the type, but that depends on how good the values in the json are.
+        /// </summary>
+        /// <param name="token">The JToken you want to convert to a ParameterCollection. If JTokeen inptted is an object (and not an array), one ParameterCollection will be created in the list, so it is safe to usse it with any json. But if you rather want it as a single ParameterCollection, FromAnyJson(..) might be better bassed on use case.</param>
+        /// <param name="defaultKey">If a key can not be decided from the json, this will be used as the key. This will most likely be used if the json starts as an array.</param>
+        /// <param name="skipNullValues">If true, all parameters that contain null will be skipped, if not, it will be set as ParameterType.String.</param>
+        /// <param name="convertBase64ToBytesType">Should all that might be converted to base64 be converted to ParameterType.Bytes?</param>
+        /// <returns></returns>
+        public static List<ParameterCollection> FromAnyJsonList(JToken token, string defaultKey = "default", bool skipNullValues = false, bool convertBase64ToBytesType = false)
+        {
+            var collectionList = new List<ParameterCollection>();
+
+            if (token.Type == JTokenType.Array)
+            {
+                foreach(var jObject in token)
+                {
+                    collectionList.Add(FromAnyJson(jObject, defaultKey, skipNullValues, convertBase64ToBytesType));
+                }
+            }
+            else if (token.Type == JTokenType.Object)
+            {
+                collectionList.Add(FromAnyJson(token, defaultKey, skipNullValues, convertBase64ToBytesType));
+            }
+
+            return collectionList;
+        }
+
+        /// <summary>
+        /// Convert the ParameterCollection to json in the form of { "key": "value" }. This will omit everything in AdditionalInfo, etc.
         /// </summary>
         /// <param name="formatting">Any special formatting?</param>
+        /// <param name="enumValueHandling">How enums should be handdled. Should it be returned as string, int, or as an object with value and choices-parameters.</param>
+        /// <param name="enumSelectOneManyValueParameterName">The name to use for the value-parameter of SelectOne,SelectMany and evt. Enum (if EnumValueHandling is set to show this).</param>
+        /// <param name="enumSelectOneManyChoicesParameterName">The name to use for the choices-parameter of SelectOne,SelectMany and evt. Enum (if EnumValueHandling is set to show this).</param>
         /// <returns></returns>
-        public string ToSimpleJson(Formatting formatting = Formatting.None)
+        public string ToSimpleJson(Formatting formatting = Formatting.None, EnumValueHandling enumValueHandling = EnumValueHandling.CurrentValueAsString, string enumSelectOneManyValueParameterName = "value", string enumSelectOneManyChoicesParameterName = "choices")
         {
             var customConverters = new IParameterValueConverter[] { new JTokenParameterConverter() };
             var result = new Dictionary<string, JToken>();
@@ -679,18 +802,207 @@ namespace YngveHestem.GenericParameterCollection
             {
                 if (parameter.Type == ParameterType.ParameterCollection)
                 {
-                    result.Add(parameter.Key, JToken.Parse(parameter.GetValue<ParameterCollection>(customConverters).ToSimpleJson(formatting)));
+                    result.Add(parameter.Key, JToken.Parse(parameter.GetValue<ParameterCollection>(customConverters).ToSimpleJson(formatting, enumValueHandling, enumSelectOneManyValueParameterName, enumSelectOneManyChoicesParameterName)));
                 }
                 else if (parameter.Type == ParameterType.ParameterCollection_IEnumerable)
                 {
-                    result.Add(parameter.Key, JToken.FromObject(parameter.GetValue<IEnumerable<ParameterCollection>>(customConverters).Select(p => JToken.Parse(p.ToSimpleJson(formatting))), ParameterConverterExtensions.JsonSerializer));
+                    result.Add(parameter.Key, JToken.FromObject(parameter.GetValue<IEnumerable<ParameterCollection>>(customConverters).Select(p => JToken.Parse(p.ToSimpleJson(formatting, enumValueHandling, enumSelectOneManyValueParameterName, enumSelectOneManyChoicesParameterName))), ParameterCollectionExtensions.JsonSerializer));
+                }
+                else if (parameter.Type == ParameterType.Enum)
+                {
+                    if (enumValueHandling == EnumValueHandling.CurrentValueAsInt)
+                    {
+                        result.Add(parameter.Key, JToken.FromObject(parameter.GetValue<int>()));
+                    }
+                    else if (enumValueHandling == EnumValueHandling.CurrentValueAsString)
+                    {
+                        result.Add(parameter.Key, JToken.FromObject(parameter.GetValue<string>()));
+                    }
+                    else if (enumValueHandling == EnumValueHandling.BothValueAndOptionsAsString)
+                    {
+                        var p = parameter.GetValue<ParameterCollection>();
+                        var dict = new Dictionary<string, JToken>
+                        {
+                            { enumSelectOneManyValueParameterName, JToken.FromObject(p.GetByKey<string>("value")) },
+                            { enumSelectOneManyChoicesParameterName, JToken.FromObject(p.GetByKey<string[]>("choices")) }
+                        };
+                        result.Add(parameter.Key, JToken.FromObject(dict));
+                    }
+                }
+                else if (parameter.Type == ParameterType.SelectOne)
+                {
+                    var p = parameter.GetValue<ParameterCollection>();
+                        var dict = new Dictionary<string, JToken>
+                        {
+                            { enumSelectOneManyValueParameterName, JToken.FromObject(p.GetByKey<string>("value")) },
+                            { enumSelectOneManyChoicesParameterName, JToken.FromObject(p.GetByKey<string[]>("choices")) }
+                        };
+                        result.Add(parameter.Key, JToken.FromObject(dict));
+                }
+                else if (parameter.Type == ParameterType.SelectMany)
+                {
+                    var p = parameter.GetValue<ParameterCollection>();
+                        var dict = new Dictionary<string, JToken>
+                        {
+                            { enumSelectOneManyValueParameterName, JToken.FromObject(p.GetByKey<string[]>("value")) },
+                            { enumSelectOneManyChoicesParameterName, JToken.FromObject(p.GetByKey<string[]>("choices")) }
+                        };
+                        result.Add(parameter.Key, JToken.FromObject(dict));
                 }
                 else
                 {
                     result.Add(parameter.Key, parameter.GetValue<JToken>(customConverters));
                 }
             }
-            return JsonConvert.SerializeObject(result, formatting, ParameterConverterExtensions.GetJsonSerializerSettings());
+            return JsonConvert.SerializeObject(result, formatting, ParameterCollectionExtensions.GetJsonSerializerSettings());
+        }
+
+        /// <summary>
+        /// Get a value based on a path containing keys.
+        /// </summary>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the value as the wanted type.</returns>
+        public T GetByPath<T>(string path, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            return (T)GetByPath(path, typeof(T), parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+        }
+
+        /// <summary>
+        /// Get a value based on a path containing keys.
+        /// </summary>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="type">The wanted type.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the value as a generic object.</returns>
+        public object GetByPath(string path, Type type, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            var pathDivided = path.Split(new string[] {pathDivider}, StringSplitOptions.RemoveEmptyEntries);
+            
+            if (pathDivided.Length == 0 || string.IsNullOrEmpty(pathDivided[0]))
+            {
+                throw new ArgumentException("The path can't be empty.");
+            }
+            
+            if (pathDivided.Length > 1)
+            {
+                if (pathDivided[1] == additionalInfoMarker)
+                {
+                    var additionalInfo = GetParameterByKey(pathDivided[0]).GetAdditionalInfo();
+                    if (additionalInfo == null)
+                    {
+                        throw new ArgumentException($"Key \"{pathDivided[0]}\" has no additionalInfo, but you wanted that.");
+                    }
+                    return additionalInfo.GetByPath(path.RemoveFirstOccurence(pathDivided[0] + "." + pathDivided[1]), type, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                }
+                if (HasKeyWithType(pathDivided[0], ParameterType.ParameterCollection))
+                {
+                    return GetByKey<ParameterCollection>(pathDivided[0], parameterValueConverters).GetByPath(path.RemoveFirstOccurence(pathDivided[0]), type, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                }
+                if (HasKeyWithType(pathDivided[0], ParameterType.ParameterCollection_IEnumerable))
+                {
+                    return GetByKey<ParameterCollection[]>(pathDivided[0], parameterValueConverters).GetByPath(path.RemoveFirstOccurence(pathDivided[0]), type, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                }
+            }
+            
+            return GetByKey(pathDivided[0], type, parameterValueConverters);
+        }
+
+        /// <summary>
+        /// Get a value based on a path containing keys.
+        /// </summary>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="defaultValue">The default value to use if something fails.</param>
+        /// <param name="allowNull">Should null be considered a legal output, or should ddefaltValue be sent if null is returned. If true, only on exception defauultValue will be sent.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the value as the wanted type.</returns>
+        public T GetByPath<T>(string path, T defaultValue, bool allowNull, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            return (T)GetByPathOrDefault(path, typeof(T), defaultValue, allowNull, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+        }
+
+        /// <summary>
+        /// Get a value based on a path containing keys.
+        /// </summary>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="type">The wanted type.</param>
+        /// <param name="defaultValue">The default value to use if something fails. This must be of the ssame type ass type.</param>
+        /// <param name="allowNull">Should null be considered a legal output, or should ddefaltValue be sent if null is returned. If true, only on exception defauultValue will be sent.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the value as a generic object.</returns>
+        public object GetByPathOrDefault(string path, Type type, object defaultValue, bool allowNull = true, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            try
+            {
+                var res = GetByPath(path, type, parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+
+                if (allowNull || res != null)
+                {
+                    return res;
+                }
+            }
+            catch {}
+
+            return defaultValue;
+        }
+
+        /// <summary>
+        /// Get a parameter type based on a path containing keys. If a path goes through a list, first occurence is used.
+        /// </summary>
+        /// <param name="path">The given path of keys.</param>
+        /// <param name="parameterValueConverters">Some converters. The function will try these converters first before it will check the other converters.</param>
+        /// <param name="pathDivider">The divider between the keys in the path.</param>
+        /// <param name="listMarker">The special key to mark a list. Use {0} in the marker to specify where the item number of list item to get (starts at 0). If you don't use this and the parameter is a list, it will either return only the first occurence of the final parameter, or, if the return-type given is a list, and the final parameter to get is not a list (or an inner list), it will return all occurences found.</param>
+        /// <param name="additionalInfoMarker">The special key to say that the rest of the path is in the additionalInfo-value of the previous key.</param>
+        /// <returns>Returns the value as a generic object.</returns>
+        public ParameterType GetParameterTypeByPath(string path, IEnumerable<IParameterValueConverter> parameterValueConverters = null, string pathDivider = ".", string listMarker = "$$item{0}$$", string additionalInfoMarker = "$$ADDITIONAL_IMFO$$")
+        {
+            var pathDivided = path.Split(new string[] {pathDivider}, StringSplitOptions.RemoveEmptyEntries);
+            
+            if (pathDivided.Length == 0 || string.IsNullOrEmpty(pathDivided[0]))
+            {
+                throw new ArgumentException("The path can't be empty.");
+            }
+            
+            if (pathDivided.Length > 1)
+            {
+                if (pathDivided[1] == additionalInfoMarker)
+                {
+                    var additionalInfo = GetParameterByKey(pathDivided[0]).GetAdditionalInfo();
+                    if (additionalInfo == null)
+                    {
+                        throw new ArgumentException($"Key \"{pathDivided[0]}\" has no additionalInfo, but you wanted that.");
+                    }
+                    return additionalInfo.GetParameterTypeByPath(path.RemoveFirstOccurence(pathDivided[0] + "." + pathDivided[1]), parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                }
+                if (HasKeyWithType(pathDivided[0], ParameterType.ParameterCollection))
+                {
+                    return GetByKey<ParameterCollection>(pathDivided[0], parameterValueConverters).GetParameterTypeByPath(path.RemoveFirstOccurence(pathDivided[0]), parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                }
+                if (HasKeyWithType(pathDivided[0], ParameterType.ParameterCollection_IEnumerable))
+                {
+                    return GetByKey<ParameterCollection[]>(pathDivided[0], parameterValueConverters).GetParameterTypeByPath(path.RemoveFirstOccurence(pathDivided[0]), parameterValueConverters, pathDivider, listMarker, additionalInfoMarker);
+                }
+            }
+            
+            var p = GetParameterByKey(pathDivided[0]);
+            if (p == null)
+            {
+                return ParameterType.String;
+            }
+            return p.Type;
         }
     }
 }
