@@ -39,6 +39,7 @@ We have also implemented converters for theese types (theese will need to be add
 | ----------- | ----------- | --- |
 | JToken      | JTokenParameterConverter | |
 | IDictionary<,>/Dictionary<,> | DictionaryParameterConverter | Supports all generic dictionaries and types who either implement or inherit from IDictionary<,> or Dictionary<,>. All types with generic values who also is supported is supported. So both Dictionary<string, string>, Dictionary<int, bool>, and Dictionary<MyEnum, string> would work (if MyEnum is a enum that exist). If you for instance would like a Dictionary<string, MyClass>, you would need to create a converter for MyClass for this to be supported. |
+| TimeSpan      | TimeSpanParameterConverter | |
 
 Converters for other types are easy to implement.
 
