@@ -151,7 +151,7 @@ namespace YngveHestem.GenericParameterCollection.ParameterValueConverters
                     || sourceType == typeof(double)
                     || sourceType == typeof(decimal))
                 {
-                    return JToken.FromObject((int)Math.Truncate((decimal)value), jsonSerializer);
+                    return JToken.FromObject(Convert.ToInt32(value), jsonSerializer);
                 }
                 else if (sourceType == typeof(string))
                 {
@@ -166,15 +166,15 @@ namespace YngveHestem.GenericParameterCollection.ParameterValueConverters
                 }
                 else if (typeof(IEnumerable<float>).IsAssignableFrom(sourceType))
                 {
-                    return JToken.FromObject(((IEnumerable<float>)value).Select(v => (int)Math.Truncate((decimal)v)), jsonSerializer);
+                    return JToken.FromObject(((IEnumerable<float>)value).Select(v => Convert.ToInt32(v)), jsonSerializer);
                 }
                 else if (typeof(IEnumerable<double>).IsAssignableFrom(sourceType))
                 {
-                    return JToken.FromObject(((IEnumerable<double>)value).Select(v => (int)Math.Truncate((decimal)v)), jsonSerializer);
+                    return JToken.FromObject(((IEnumerable<double>)value).Select(v => Convert.ToInt32(v)), jsonSerializer);
                 }
                 else if (typeof(IEnumerable<decimal>).IsAssignableFrom(sourceType))
                 {
-                    return JToken.FromObject(((IEnumerable<decimal>)value).Select(v => (int)Math.Truncate(v)), jsonSerializer);
+                    return JToken.FromObject(((IEnumerable<decimal>)value).Select(v => Convert.ToInt32(v)), jsonSerializer);
                 }
                 else if (typeof(IEnumerable<string>).IsAssignableFrom(sourceType))
                 {
@@ -190,7 +190,7 @@ namespace YngveHestem.GenericParameterCollection.ParameterValueConverters
                     {
                         if (v.HasValue)
                         {
-                            return (int?)Math.Truncate((decimal)v.Value);
+                            return (int?)Convert.ToInt32(v.Value);
                         }
                         return null;
                     }), jsonSerializer);
@@ -201,7 +201,7 @@ namespace YngveHestem.GenericParameterCollection.ParameterValueConverters
                     {
                         if (v.HasValue)
                         {
-                            return (int?)Math.Truncate((decimal)v.Value);
+                            return (int?)Convert.ToInt32(v.Value);
                         }
                         return null;
                     }), jsonSerializer);
@@ -212,7 +212,7 @@ namespace YngveHestem.GenericParameterCollection.ParameterValueConverters
                     {
                         if (v.HasValue)
                         {
-                            return (int?)Math.Truncate(v.Value);
+                            return (int?)Convert.ToInt32(v.Value);
                         }
                         return null;
                     }), jsonSerializer);
